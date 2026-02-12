@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'screens/home_screen.dart';
+import 'package:provider/provider.dart';
+import 'providers/cart_provider.dart';
 
 void main() {
   runApp(const FoodDeliveryApp());
@@ -11,15 +13,14 @@ class FoodDeliveryApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return ChangeNotifierProvider(
+      create: (context) => CartProvider(),
+      child: MaterialApp(
 
       debugShowCheckedModeBanner: false,
-
       title: 'Food Delivery',
-
       theme: ThemeData(
         primarySwatch: Colors.orange,
-
 
         textTheme: GoogleFonts.latoTextTheme(
           Theme.of(context).textTheme,
@@ -38,6 +39,7 @@ class FoodDeliveryApp extends StatelessWidget {
       ),
 
       home: const HomeScreen(),
+      ),
     );
   }
 }

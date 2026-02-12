@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import '../data/sample_data.dart';
 import '../widgets/restaurant_card.dart';
+import 'restaurant_details_screen.dart';
+import 'package:provider/provider.dart';
+import '../providers/cart_provider.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({Key? key}) : super(key: key);
@@ -27,14 +30,50 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: const Text('Food Delivery'),
         actions: [
-          // Shopping cart icon in top right
-          IconButton(
-            icon: const Icon(Icons.shopping_cart),
-            onPressed: () {
-              // TODO: Navigate to cart
-            },
-          ),
-        ],
+  Stack(
+    children: [
+      IconButton(
+        icon: const Icon(Icons.shopping_cart),
+        onPressed: () {
+          // TODO: Navigate to cart screen
+          print('Open cart');
+        },
+      ),
+      
+      // Cart badge
+      Positioned(
+        right: 8,
+        top: 8,
+        child: Consumer<CartProvider>(
+          builder: (context, cart, child) {
+            return cart.itemCount > 0
+                ? Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: Colors.red,
+                      shape: BoxShape.circle,
+                    ),
+                    constraints: const BoxConstraints(
+                      minWidth: 16,
+                      minHeight: 16,
+                    ),
+                    child: Text(
+                      cart.itemCount.toString(),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  )
+                : const SizedBox.shrink();
+          },
+        ),
+      ),
+    ],
+  ),
+],
       ),
       
       // Body is the main content area
@@ -96,8 +135,16 @@ class _HomeScreenState extends State<HomeScreen> {
           child: RestaurantCard(
             restaurant: restaurant,
             onTap: () {
-              // TODO: Navigate to restaurant details screen
-            },
+            // Navigate to restaurant details
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => RestaurantDetailsScreen(
+                  restaurant: restaurant,
+                ),
+              ),
+            );
+          },
           ),
         );
       },
