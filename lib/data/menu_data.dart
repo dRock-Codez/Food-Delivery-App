@@ -23,7 +23,7 @@ Map<String, List<MenuItem>> restaurantMenus = {
       name: 'Garlic Bread',
       description: 'Toasted bread with garlic butter',
       price: 5.99,
-      imageUrl: 'https://images.unsplash.com/photo-1573140401552-388e6f14f1ec?w=500',
+      imageUrl: 'https://images.unsplash.com/photo-1534308983496-4fabb1a015ee?q=80&w=1176&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
       category: 'Sides',
     ),
   ],

@@ -1,21 +1,25 @@
 import 'package:flutter/material.dart';
 import '../models/restaurant.dart';
+import 'package:provider/provider.dart';
+import '../providers/favorites_provider.dart';
 
 class RestaurantCard extends StatelessWidget {
   final Restaurant restaurant;
   final VoidCallback onTap;
 
   const RestaurantCard({
-    Key? key,
+    super.key,
     required this.restaurant,
     required this.onTap,
-  }) : super(key: key);
+  });
 
   @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Card(
+Widget build(BuildContext context) {
+  return GestureDetector(
+    onTap: onTap,
+    child: Stack(
+      children: [
+        Card(
         elevation: 2,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
@@ -131,6 +135,28 @@ class RestaurantCard extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
+        
+        // Favorite button
+        Positioned(
+          top: 8,
+          right: 8,
+          child: Consumer<FavoritesProvider>(
+            builder: (context, favorites, child) {
+              final isFav = favorites.isFavorite(restaurant.id);
+              return IconButton(
+                icon: Icon(
+                  isFav ? Icons.favorite : Icons.favorite_border,
+                  color: isFav ? Colors.red : Colors.white,
+                ),
+                onPressed: () {
+                  favorites.toggleFavorite(restaurant.id);
+                },
+              );
+            },
+          ),
+        ),
+      ],
+    ),
+  );
+}
 }
