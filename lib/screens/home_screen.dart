@@ -7,6 +7,8 @@ import '../providers/cart_provider.dart';
 import 'cart_screen.dart';
 import '../providers/auth_provider.dart';
 import 'login_screen.dart';
+import '../providers/theme_provider.dart';
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
