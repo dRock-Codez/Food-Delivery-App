@@ -2,14 +2,21 @@ import 'package:flutter/foundation.dart';
 import '../models/cart_item.dart';
 import '../models/menu_item.dart';
 import '../models/order.dart';
+import '../database/database_helper.dart';
 
 class CartProvider extends ChangeNotifier {
   final List<CartItem> _items = [];
   final List<Order> _orders = [];
   String? _promoCode;
-  double _discount = 0.0;
+  double _discount = 0;
+  bool _isLoading = false;
   
+  // Getters
   List<CartItem> get items => _items;
+  List<Order> get orders => _orders;
+  String? get promoCode => _promoCode;
+  double get discount => _discount;
+  bool get isLoading => _isLoading;
   
   int get itemCount {
     int count = 0;
@@ -19,17 +26,6 @@ class CartProvider extends ChangeNotifier {
     return count;
   }
   
-  double get totalPrice {
-    double total = 0;
-    for (var item in _items) {
-      total += item.totalPrice;
-    }
-    return total - _discount;
-  }
-
-  String? get promoCode => _promoCode;
-  double get discount => _discount;
-  
   double get subtotal {
     double total = 0;
     for (var item in _items) {
@@ -38,81 +34,93 @@ class CartProvider extends ChangeNotifier {
     return total;
   }
   
-  bool applyPromoCode(String code) {
-    // Simple promo codes
-    if (code.toUpperCase() == 'SAVE10') {
-      _discount = subtotal * 0.10; // 10% off
-      _promoCode = code;
-      notifyListeners();
-      return true;
-    } else if (code.toUpperCase() == 'SAVE20') {
-      _discount = subtotal * 0.20; // 20% off
-      _promoCode = code;
-      notifyListeners();
-      return true;
-    } else if (code.toUpperCase() == 'FREE5') {
-      _discount = 5.0; // $5 off
-      _promoCode = code;
-      notifyListeners();
-      return true;
-    }
-    return false; // Invalid code
-  }
+  double get totalPrice => subtotal - _discount;
   
-  void removePromoCode() {
-    _promoCode = null;
-    _discount = 0;
+  // Load cart from database
+  Future<void> loadCart() async {
+    _isLoading = true;
+    notifyListeners();
+    
+    final cartItems = await DatabaseHelper.instance.getCartItems();
+    _items.clear();
+    _items.addAll(cartItems);
+    
+    _isLoading = false;
     notifyListeners();
   }
-
   
-  void addItem(MenuItem menuItem) {
-    print('addItem called for: ${menuItem.name}'); // DEBUG
-    
+  // Add item
+  Future<void> addItem(MenuItem menuItem) async {
     bool found = false;
+    
     for (var cartItem in _items) {
       if (cartItem.menuItem.id == menuItem.id) {
         cartItem.quantity++;
         found = true;
-        print('Item already in cart, increased quantity to ${cartItem.quantity}'); // DEBUG
+        
+        // Update in database
+        await DatabaseHelper.instance.updateCartItemQuantity(
+          menuItem.id,
+          cartItem.quantity,
+        );
+        
         break;
       }
     }
     
     if (!found) {
-      _items.add(CartItem(menuItem: menuItem));
-      print('New item added to cart'); // DEBUG
+      final newItem = CartItem(menuItem: menuItem);
+      _items.add(newItem);
+      
+      // Insert into database
+      await DatabaseHelper.instance.insertCartItem(newItem);
     }
     
-    print('Total items in cart: ${_items.length}'); // DEBUG
-    print('Total item count: $itemCount'); // DEBUG
+    notifyListeners();
+  }
+  
+  // Remove item
+  Future<void> removeItem(String menuItemId) async {
+    _items.removeWhere((item) => item.menuItem.id == menuItemId);
+    
+    // Delete from database
+    await DatabaseHelper.instance.deleteCartItem(menuItemId);
     
     notifyListeners();
-    print('notifyListeners called'); // DEBUG
   }
   
-  void removeItem(String menuItemId) {
-    _items.removeWhere((item) => item.menuItem.id == menuItemId);
-    notifyListeners();
-  }
-  
-  void increaseQuantity(String menuItemId) {
+  // Increase quantity
+  Future<void> increaseQuantity(String menuItemId) async {
     for (var item in _items) {
       if (item.menuItem.id == menuItemId) {
         item.quantity++;
+        
+        // Update in database
+        await DatabaseHelper.instance.updateCartItemQuantity(
+          menuItemId,
+          item.quantity,
+        );
+        
         break;
       }
     }
     notifyListeners();
   }
   
-  void decreaseQuantity(String menuItemId) {
+  // Decrease quantity
+  Future<void> decreaseQuantity(String menuItemId) async {
     for (var item in _items) {
       if (item.menuItem.id == menuItemId) {
         if (item.quantity > 1) {
           item.quantity--;
+          
+          // Update in database
+          await DatabaseHelper.instance.updateCartItemQuantity(
+            menuItemId,
+            item.quantity,
+          );
         } else {
-          removeItem(menuItemId);
+          await removeItem(menuItemId);
           return;
         }
         break;
@@ -121,28 +129,62 @@ class CartProvider extends ChangeNotifier {
     notifyListeners();
   }
   
-  void clearCart() {
+  // Clear cart
+  Future<void> clearCart() async {
     _items.clear();
+    
+    // Clear database
+    await DatabaseHelper.instance.clearCart();
+    
     notifyListeners();
   }
-
-
-  List <Order> get orders => _orders;
-
-  void placeOrder() {
+  
+  // Promo code methods (same as before)
+  bool applyPromoCode(String code) {
+    if (code.toUpperCase() == 'SAVE10') {
+      _discount = subtotal * 0.10;
+      _promoCode = code;
+      notifyListeners();
+      return true;
+    } else if (code.toUpperCase() == 'SAVE20') {
+      _discount = subtotal * 0.20;
+      _promoCode = code;
+      notifyListeners();
+      return true;
+    } else if (code.toUpperCase() == 'FREE5') {
+      _discount = 5.0;
+      _promoCode = code;
+      notifyListeners();
+      return true;
+    }
+    return false;
+  }
+  
+  void removePromoCode() {
+    _promoCode = null;
+    _discount = 0;
+    notifyListeners();
+  }
+  
+  // Place order
+  Future<void> placeOrder() async {
     if (_items.isEmpty) return;
     
     final order = Order(
       id: DateTime.now().toString(),
       items: List.from(_items),
-      totalPrice: totalPrice, // Uses discounted price
+      totalPrice: totalPrice,
       dateTime: DateTime.now(),
     );
     
     _orders.insert(0, order);
     _items.clear();
-    _promoCode = null;  // NEW: Reset promo
-    _discount = 0;      // NEW: Reset discount
+    _promoCode = null;
+    _discount = 0;
+    
+    // Clear database cart
+    await DatabaseHelper.instance.clearCart();
+    
     notifyListeners();
   }
 }

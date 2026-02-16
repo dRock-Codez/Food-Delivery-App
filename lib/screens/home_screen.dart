@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:food_delivery_app/providers/favorites_provider.dart';
 import '../data/sample_data.dart';
 import '../widgets/restaurant_card.dart';
 import 'restaurant_details_screen.dart';
@@ -20,6 +21,16 @@ class _HomeScreenState extends State<HomeScreen> {
   // This variable tracks which bottom nav item is selected
   int _selectedIndex = 0;
   String _searchQuery = '';
+
+  @override
+  void initState() {
+    super.initState();
+    // Load cart from database
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Provider.of<CartProvider>(context, listen: false).loadCart();
+      Provider.of<FavoritesProvider>(context, listen: false).loadFavorites();
+    });
+  }
 
   // This function runs when user taps a bottom nav item
   void _onItemTapped(int index) {
@@ -373,6 +384,24 @@ String _formatDate(DateTime dateTime) {
                 ),
               ),
               const SizedBox(height: 48),
+              
+              // Dark mode toggle - NEW
+              Consumer<ThemeProvider>(
+                builder: (context, themeProvider, child) {
+                  return SwitchListTile(
+                    title: const Text('Dark Mode'),
+                    subtitle: const Text('Toggle app theme'),
+                    value: themeProvider.isDarkMode,
+                    onChanged: (value) {
+                      themeProvider.toggleTheme();
+                    },
+                    secondary: Icon(
+                      themeProvider.isDarkMode ? Icons.dark_mode : Icons.light_mode,
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 24),
               
               ElevatedButton.icon(
                 onPressed: () {

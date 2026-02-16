@@ -14,6 +14,25 @@ class _LoginScreenState extends State<LoginScreen> {
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   bool _isSignup = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkSavedUser();
+  }
+
+  Future<void> _checkSavedUser() async {
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    await auth.loadUser();
+    
+    if (auth.isLoggedIn) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const HomeScreen()),
+      );
+    }
+  }
+
   
   @override
   void dispose() {
